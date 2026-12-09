@@ -1,8 +1,8 @@
 /// <reference lib="webworker" />
 // WebAssembly版Pic2NCを動かすWeb Worker．
 // NCデータ生成は数秒〜数十秒かかることがあるので，UIが固まらないようWorkerで実行する．
-import createPic2NcModule, { type ImageProcessing, type MainModule } from '../wasm/pic2nc.js'
-import type { WorkerRequest, WorkerResponse } from './protocol'
+import createPic2NcModule, { type ImageProcessing, type MainModule, type NcData } from '../wasm/pic2nc.js'
+import type { ImageSource, WorkerRequest, WorkerResponse } from './protocol'
 import type { FilterParams, GenerateResult, GrayImage, PreviewResult, Roi } from './types'
 
 declare const self: DedicatedWorkerGlobalScope
@@ -25,6 +25,17 @@ function applyRoi(img: ImageProcessing, roi: Roi | null) {
   else img.clearRoi()
 }
 
+function createImage(M: MainModule, src: ImageSource): ImageProcessing {
+  const img = new M.ImageProcessing(new Uint8Array(src.rgba), src.width, src.height,
+    src.filter.medianKsize, src.filter.morphologyOpen, src.filter.morphologyClose)
+  if (img.empty()) {
+    img.delete()
+    throw new Error('画像を読み込めませんでした')
+  }
+  applyRoi(img, src.roi)
+  return img
+}
+
 function preview(img: ImageProcessing): PreviewResult {
   img.process()
   return {
@@ -45,14 +56,8 @@ async function handle(req: WorkerRequest): Promise<{ result: PreviewResult | Gen
     case 'load': {
       image?.delete()
       image = null
-      const img = new M.ImageProcessing(new Uint8Array(req.rgba), req.width, req.height,
-        req.filter.medianKsize, req.filter.morphologyOpen, req.filter.morphologyClose)
-      if (img.empty()) {
-        img.delete()
-        throw new Error('画像を読み込めませんでした')
-      }
+      const img = createImage(M, req)
       image = img
-      applyRoi(img, req.roi)
       const r = preview(img)
       return { result: r, transfer: [r.original.data.buffer, r.processed.data.buffer] }
     }
@@ -69,9 +74,12 @@ async function handle(req: WorkerRequest): Promise<{ result: PreviewResult | Gen
       return { result: r, transfer: [r.original.data.buffer, r.processed.data.buffer] }
     }
     case 'generate': {
-      const img = requireImage()
-      const nc = new M.NcData(img, req.params)
+      // source があれば生成専用の一時画像を使い，読み込み済みの image は変更しない
+      const temp = req.source ? createImage(M, req.source) : null
+      let nc: NcData | null = null
       try {
+        temp?.process()
+        nc = new M.NcData(temp ?? requireImage(), req.params)
         nc.generate((value: number) => post({ id: req.id, kind: 'progress', value }))
         const r: GenerateResult = {
           output: nc.getOutputString(),
@@ -84,7 +92,9 @@ async function handle(req: WorkerRequest): Promise<{ result: PreviewResult | Gen
         }
         return { result: r, transfer: [r.toolPath.buffer] }
       } finally {
-        nc.delete()   // Embindのオブジェクトは自動では解放されない
+        // Embindのオブジェクトは自動では解放されない
+        nc?.delete()
+        temp?.delete()
       }
     }
   }

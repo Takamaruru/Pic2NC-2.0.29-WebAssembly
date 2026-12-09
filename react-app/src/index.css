@@ -1,28 +1,54 @@
+/* 配色: 地はアルミのグレー，加工物 (.plate) は罫書き用の青ニスを塗った板，工具経路はそこに刻んだ線 */
 :root {
-  --bg: #ffffff;
-  --fg: #1d1d1f;
-  --muted: #6b6b70;
-  --border: #d6d6da;
-  --canvas: #f4f4f5;
-  --accent: #2563eb;
-  --danger: #b42318;
-  --danger-bg: #fdecea;
+  --bg: #e6e9ed;
+  --surface: #fafbfc;
+  --well: #edf0f3;
+  --fg: #151b26;
+  --muted: #566072;
+  --line: #d5dae1;
+  --control-line: #8791a1;
+  --accent: #2140ab;
+  --accent-hover: #18318a;
+  --on-accent: #ffffff;
+  --danger: #a3200f;
+  --danger-bg: #fbe3de;
+  --notice: #6b4300;
+  --notice-bg: #fbecc8;
+
+  --plate: #17307e;
+  --plate-deep: #10245f;
+  --plate-line: #e9efff;
+  --plate-muted: #b3c1f0;
+  --rapid: #ff9b78;
+
   color-scheme: light dark;
-  font-family: system-ui, -apple-system, 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+  font-family: system-ui, -apple-system, 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #18181b;
-    --fg: #ececef;
-    --muted: #a1a1aa;
-    --border: #3f3f46;
-    --canvas: #27272a;
-    --accent: #3b82f6;
-    --danger: #fca5a5;
-    --danger-bg: #3b1515;
+    --bg: #0f1218;
+    --surface: #181c25;
+    --well: #222834;
+    --fg: #e8ebf1;
+    --muted: #9aa4b6;
+    --line: #2d3441;
+    --control-line: #667084;
+    --accent: #93abff;
+    --accent-hover: #b0c2ff;
+    --on-accent: #0d1533;
+    --danger: #ffb4a6;
+    --danger-bg: #43190f;
+    --notice: #f5d58e;
+    --notice-bg: #3a2c0c;
   }
 }
+
+*, *::before, *::after { box-sizing: border-box; }
 
 body {
   margin: 0;

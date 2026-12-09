@@ -71,6 +71,17 @@ export interface PreviewResult {
   processed: GrayImage
 }
 
+/** NCデータ生成だけに使う画像 (loadImage で読み込んだ画像には影響しない) */
+export interface GenerateSource {
+  /** RGBA 配列 (中身はWorkerへ転送され，呼び出し後は空になる) */
+  rgba: Uint8ClampedArray | Uint8Array
+  width: number
+  height: number
+  filter: FilterParams
+  /** トリミング範囲 (この画像の座標 [px]) */
+  roi: Roi | null
+}
+
 /** NCデータ生成の結果 */
 export interface GenerateResult {
   /** 出力ファイルの中身 (Gコード / DXF / ASCII STL) */

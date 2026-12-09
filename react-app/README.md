@@ -47,8 +47,9 @@ downloadText(result.output, 'output.nc')
 | `loadImage(rgba, w, h, filter, roi?)` | `ImageProcessing(...)` + `ImageProcess()` | `PreviewResult` |
 | `setFilter(filter)` | `set_median_ksize_` / `set_morphology_open_` / `set_morphology_close_` + `ImageProcess()` | `PreviewResult` |
 | `setRoi(roi \| null)` | `set_roi_rect_` / `clear_roi_rect_` + `ImageProcess()` | `PreviewResult` |
-| `generate(params, onProgress?)` | `NcData(...)` + `GenerateNcData()` + 各Getter | `GenerateResult` |
+| `generate(params, onProgress?, source?)` | `NcData(...)` + `GenerateNcData()` + 各Getter | `GenerateResult` |
 
+- `generate` の `source` に `{ rgba, width, height, filter, roi }` を渡すと、その画像から生成する（`loadImage` で読み込んだ画像は変わらない）
 - `PreviewResult` = `{ original: GrayImage, processed: GrayImage }`
 - `GenerateResult` = `{ output, g0Length, g1Length, blockCount, toolPath, imageWidth, imageHeight }`
   - `toolPath` は `Int32Array [x0, y0, code0, x1, y1, code1, ...]` (code 0:G0 / 1:G1，座標は二値画像のpx)

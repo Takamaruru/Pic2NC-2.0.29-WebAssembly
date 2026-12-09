@@ -93,10 +93,12 @@ export function formatMinutes(min: number): string {
 
 /** 文字列をファイルとしてダウンロードさせる */
 export function downloadText(text: string, fileName: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }))
+  // text/plain にすると，iOSでは保存名が output.nc.txt のように変わってしまう
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/octet-stream' }))
   const a = document.createElement('a')
   a.href = url
   a.download = fileName
   a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 0)
+  // iOSでは確認ダイアログのあとで読み込まれるので，すぐには破棄しない
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }

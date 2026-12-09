@@ -1,9 +1,16 @@
 // WebAssembly版Pic2NCをPromiseで呼び出すクライアント．
 // 処理はすべてWeb Worker内で実行されるので，メインスレッド(UI)は固まらない．
 import type { WorkerRequest, WorkerResponse } from './protocol'
-import type { FilterParams, GenerateResult, NcParams, PreviewResult, Roi } from './types'
+import type { FilterParams, GenerateResult, GenerateSource, NcParams, PreviewResult, Roi } from './types'
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
+
+/** Workerへ転送できる ArrayBuffer を取り出す (配列がバッファの一部だけを指す場合はコピーする) */
+function toTransferable(rgba: Uint8ClampedArray | Uint8Array): ArrayBuffer {
+  return rgba.byteOffset === 0 && rgba.byteLength === rgba.buffer.byteLength
+    ? (rgba.buffer as ArrayBuffer)
+    : (rgba.slice().buffer as ArrayBuffer)
+}
 
 interface Pending {
   resolve: (v: unknown) => void
@@ -26,9 +33,7 @@ export class Pic2NcClient {
    */
   loadImage(rgba: Uint8ClampedArray | Uint8Array, width: number, height: number,
             filter: FilterParams, roi: Roi | null = null): Promise<PreviewResult> {
-    const buf = rgba.byteOffset === 0 && rgba.byteLength === rgba.buffer.byteLength
-      ? (rgba.buffer as ArrayBuffer)
-      : (rgba.slice().buffer as ArrayBuffer)
+    const buf = toTransferable(rgba)
     return this.request({ type: 'load', rgba: buf, width, height, filter, roi }, [buf]) as Promise<PreviewResult>
   }
 
@@ -42,9 +47,17 @@ export class Pic2NcClient {
     return this.request({ type: 'roi', roi }) as Promise<PreviewResult>
   }
 
-  /** NCデータ (Gコード / DXF / STL) を生成する */
-  generate(params: NcParams, onProgress?: (percent: number) => void): Promise<GenerateResult> {
-    return this.request({ type: 'generate', params }, [], onProgress) as Promise<GenerateResult>
+  /**
+   * NCデータ (Gコード / DXF / STL) を生成する．
+   * @param source  指定すると，loadImage で読み込んだ画像の代わりにこの画像から生成する (読み込み済みの画像は変わらない)
+   */
+  generate(params: NcParams, onProgress?: (percent: number) => void,
+           source?: GenerateSource): Promise<GenerateResult> {
+    if (!source) {
+      return this.request({ type: 'generate', params, source: null }, [], onProgress) as Promise<GenerateResult>
+    }
+    const buf = toTransferable(source.rgba)
+    return this.request({ type: 'generate', params, source: { ...source, rgba: buf } }, [buf], onProgress) as Promise<GenerateResult>
   }
 
   /** Workerを終了する (コンポーネントのアンマウント時に呼ぶ) */
